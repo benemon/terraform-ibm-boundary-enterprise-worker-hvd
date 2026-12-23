@@ -11,6 +11,8 @@
 
 The controller module writes one secret into the worker secret group, named after the group, with the controllers' addresses, the Key Protect endpoint, the worker-auth key's ID and the ID of the secret that holds the API key for that key. This module is given the Secrets Manager instance and the group, finds that secret by its name, and needs nothing else from the controller module. The controllers must be deployed first.
 
+The workers trust what they find in that group, so only whoever deploys the controllers should be able to write to it. The module refuses settings whose Key Protect endpoint is not a Key Protect address.
+
 ## Public workers
 
 ```hcl
