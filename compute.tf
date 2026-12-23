@@ -1,0 +1,88 @@
+# Copyright IBM Corp. 2026
+# SPDX-License-Identifier: MPL-2.0
+
+locals {
+  user_data_template = var.custom_install_template != null ? "${path.cwd}/templates/${var.custom_install_template}" : "${path.module}/templates/boundary_custom_data.sh.tpl"
+
+  user_data_rendered = templatefile(local.user_data_template, {
+    friendly_name_prefix     = var.friendly_name_prefix
+    boundary_version         = var.boundary_version
+    additional_package_names = join(" ", var.additional_package_names)
+
+    node_api_key          = ibm_iam_service_api_key.node.apikey
+    sm_region             = local.sm_region
+    sm_instance_guid      = local.sm_instance_guid
+    sm_kms_api_key_secret = local.sm_worker_kms_api_key[9]
+
+    initial_upstreams        = [for address in var.boundary_upstream : "${address}:${var.boundary_upstream_port}"]
+    worker_is_internal       = var.worker_is_internal
+    worker_tags              = var.worker_tags
+    enable_session_recording = var.enable_session_recording
+
+    kms_instance_id    = var.key_protect_instance_guid
+    kms_endpoint       = var.key_protect_endpoint
+    worker_auth_key_id = var.key_protect_worker_auth_key_id
+
+    cloud_logs_ingress_host  = local.cloud_logs_ingress_host
+    cloud_logs_agent_version = var.cloud_logs_agent_version
+  })
+}
+
+resource "ibm_is_subnet_reserved_ip" "worker" {
+  count = var.instance_count
+
+  subnet = var.worker_subnet_ids[count.index % length(var.worker_subnet_ids)]
+  name   = "${var.friendly_name_prefix}-boundary-worker-${count.index}"
+}
+
+resource "ibm_is_instance" "worker" {
+  count = var.instance_count
+
+  name           = "${var.friendly_name_prefix}-boundary-worker-${count.index}"
+  image          = local.vm_image_id
+  profile        = var.vm_profile
+  vpc            = var.vpc_id
+  zone           = data.ibm_is_subnet.worker[count.index % length(var.worker_subnet_ids)].zone
+  keys           = var.vm_ssh_key_ids
+  resource_group = var.resource_group_id
+  tags           = var.resource_tags
+
+  user_data = local.user_data_rendered
+
+  # A worker with a floating IP reads it from the metadata service, to advertise it.
+  metadata_service {
+    enabled = !var.worker_is_internal
+  }
+
+  boot_volume {
+    encryption = var.vm_volume_encryption_key_crn
+    profile    = var.vm_boot_disk_configuration.volume_profile
+    size       = var.vm_boot_disk_configuration.volume_size
+  }
+
+  primary_network_interface {
+    subnet          = var.worker_subnet_ids[count.index % length(var.worker_subnet_ids)]
+    security_groups = [ibm_is_security_group.worker.id]
+
+    primary_ip {
+      reserved_ip = ibm_is_subnet_reserved_ip.worker[count.index].reserved_ip
+    }
+  }
+
+  # A new stock image is published for every worker at once. A worker takes a new startup script and a new
+  # image when it is replaced.
+  lifecycle {
+    ignore_changes = [user_data, image]
+  }
+
+  depends_on = [ibm_is_security_group_rule.worker_egress_all]
+}
+
+resource "ibm_is_floating_ip" "worker" {
+  count = var.worker_is_internal ? 0 : var.instance_count
+
+  name           = "${var.friendly_name_prefix}-boundary-worker-${count.index}"
+  target         = ibm_is_instance.worker[count.index].primary_network_interface[0].id
+  resource_group = var.resource_group_id
+  tags           = var.resource_tags
+}
