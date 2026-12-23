@@ -35,7 +35,9 @@ Deploy the module once for each kind of worker.
 | [ingress](./examples/ingress) | The controllers, on 9201 | Reach the workers' floating IPs on 9202 |
 | [egress](./examples/egress) | The ingress workers, on 9202 | None. The workers dial their upstream and need no inbound rule for Boundary. |
 
-After the ingress workers are deployed, apply the controller module again with their `worker_security_group_id` in its `sg_allow_ingress_boundary_9201`. Give the ingress workers the egress workers' `worker_security_group_id` in `sg_allow_ingress_boundary_9202`.
+The `terraform-ibm-prereqs` module writes `boundary-ingress-worker.auto.tfvars` and `boundary-egress-worker.auto.tfvars`, which set this module's inputs for everything it created, including each kind of worker's security group and the groups it admits. The inputs that come from the controller module's outputs, and `boundary_upstream`, are set by hand.
+
+Without the prereqs module's security groups, the module creates its own: after the ingress workers are deployed, apply the controller module again with their `worker_security_group_id` in its `sg_allow_ingress_boundary_9201`, and give the ingress workers the egress workers' `worker_security_group_id` in `sg_allow_ingress_boundary_9202`.
 
 Each worker's startup script writes `/var/log/boundary-cloud-init.log`, which is also sent to Cloud Logs. The script ends when the Boundary process is running, not when the worker has connected: a worker that cannot reach or authenticate to its upstream still reports a successful start. A connected worker is listed by `boundary workers list`.
 
