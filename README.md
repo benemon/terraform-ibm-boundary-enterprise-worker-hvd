@@ -53,6 +53,7 @@ The new instance has the same name and private address. A running instance keeps
 
 * [Deployment customizations](./docs/deployment-customizations.md)
 * [Version upgrades](./docs/boundary-version-upgrades.md)
+* [Configuration settings](./docs/boundary-config-settings.md)
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
