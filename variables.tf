@@ -58,8 +58,13 @@ variable "boundary_upstream" {
 
 variable "boundary_upstream_port" {
   type        = number
-  description = "Port the workers connect to on `boundary_upstream`: 9201 on a controller, 9202 on an upstream worker."
+  description = "Port the workers connect to on their upstream: 9201 on a controller, 9202 on an upstream worker."
   default     = 9201
+
+  validation {
+    condition     = var.boundary_upstream != null || var.boundary_upstream_port == 9201
+    error_message = "Without `boundary_upstream` the workers connect to the controllers, which listen on 9201. Set `boundary_upstream` to the upstream workers' addresses to use another port."
+  }
 }
 
 variable "worker_tags" {

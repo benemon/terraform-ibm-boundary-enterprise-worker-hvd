@@ -337,3 +337,26 @@ run "settings_are_found_in_the_worker_secret_group" {
     error_message = "The workers' settings are read from the secret named after the given group, in that group."
   }
 }
+
+run "upstream_workers_port_needs_upstream_addresses" {
+  command = plan
+
+  variables {
+    boundary_upstream_port = 9202
+  }
+
+  expect_failures = [var.boundary_upstream_port]
+}
+
+run "handoff_endpoint_must_be_key_protect" {
+  command = plan
+
+  override_data {
+    target = data.ibm_sm_arbitrary_secret.worker_config
+    values = {
+      payload = "{\"controller_cluster_addresses\":[\"10.0.1.10\"],\"key_protect_instance_guid\":\"cccccccc-0000-0000-0000-000000000001\",\"key_protect_endpoint\":\"https://kms.example.net\",\"key_protect_worker_auth_key_id\":\"dddddddd-0000-0000-0000-000000000001\",\"kms_api_key_secret_id\":\"eeeeeeee-0000-0000-0000-000000000001\"}"
+    }
+  }
+
+  expect_failures = [check.handoff_names_key_protect]
+}

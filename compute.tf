@@ -28,6 +28,15 @@ locals {
   })
 }
 
+# The settings come from a secret anyone who can write the worker group could replace. A worker sends its key
+# service API key to the endpoint named there, so the endpoint must be Key Protect's own.
+check "handoff_names_key_protect" {
+  assert {
+    condition     = can(regex("^https://[a-z0-9.-]+\\.kms\\.(cloud\\.ibm\\.com|appdomain\\.cloud)$", local.worker_config.key_protect_endpoint))
+    error_message = "The Key Protect endpoint in the worker secret group's settings is not a Key Protect address."
+  }
+}
+
 resource "ibm_is_subnet_reserved_ip" "worker" {
   count = var.instance_count
 
