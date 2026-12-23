@@ -62,7 +62,7 @@ resource "ibm_is_instance" "worker" {
 
   primary_network_interface {
     subnet          = var.worker_subnet_ids[count.index % length(var.worker_subnet_ids)]
-    security_groups = [ibm_is_security_group.worker.id]
+    security_groups = [local.worker_security_group_id]
 
     primary_ip {
       reserved_ip = ibm_is_subnet_reserved_ip.worker[count.index].reserved_ip

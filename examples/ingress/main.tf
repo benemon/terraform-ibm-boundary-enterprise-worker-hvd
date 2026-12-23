@@ -73,4 +73,5 @@ module "boundary" {
   #------------------------------------------------------------------------------
   cloud_logs_instance_crn  = var.cloud_logs_instance_crn
   cloud_logs_agent_version = var.cloud_logs_agent_version
+  worker_security_group_id = var.worker_security_group_id
 }

@@ -148,6 +148,12 @@ variable "worker_subnet_ids" {
   }
 }
 
+variable "worker_security_group_id" {
+  type        = string
+  description = "ID of an existing security group for the workers, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group."
+  default     = null
+}
+
 variable "worker_is_internal" {
   type        = bool
   description = "Boolean for workers that clients reach on their private addresses. When `false`, each worker has a floating IP and advertises it."

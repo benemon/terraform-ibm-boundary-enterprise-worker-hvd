@@ -8,5 +8,5 @@ output "worker_addresses" {
 
 output "worker_security_group_id" {
   description = "ID of the workers' security group: the controller module's `sg_allow_ingress_boundary_9201`, or an upstream worker module's `sg_allow_ingress_boundary_9202`."
-  value       = ibm_is_security_group.worker.id
+  value       = local.worker_security_group_id
 }

@@ -120,6 +120,7 @@ The new instance has the same name and private address. A running instance keeps
 | <a name="input_vm_ssh_key_ids"></a> [vm\_ssh\_key\_ids](#input\_vm\_ssh\_key\_ids) | List of SSH key IDs to use for the workers. | `list(string)` | `[]` | no |
 | <a name="input_vm_volume_encryption_key_crn"></a> [vm\_volume\_encryption\_key\_crn](#input\_vm\_volume\_encryption\_key\_crn) | CRN of the Key Protect root key to encrypt the boot volumes with. Leave null to use provider-managed encryption. | `string` | `null` | no |
 | <a name="input_worker_is_internal"></a> [worker\_is\_internal](#input\_worker\_is\_internal) | Boolean for workers that clients reach on their private addresses. When `false`, each worker has a floating IP and advertises it. | `bool` | `true` | no |
+| <a name="input_worker_security_group_id"></a> [worker\_security\_group\_id](#input\_worker\_security\_group\_id) | ID of an existing security group for the workers, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group. | `string` | `null` | no |
 | <a name="input_worker_tags"></a> [worker\_tags](#input\_worker\_tags) | Map of tags to add to the worker's configuration, each a list of values. They are written as given. | `map(list(string))` | `{}` | no |
 
 ## Outputs

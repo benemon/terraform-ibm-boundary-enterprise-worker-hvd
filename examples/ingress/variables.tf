@@ -261,3 +261,9 @@ variable "cloud_logs_agent_version" {
   description = "Version of the IBM Cloud Logs agent to install on the workers."
   default     = "1.9.2"
 }
+
+variable "worker_security_group_id" {
+  type        = string
+  description = "ID of an existing security group for the workers, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group."
+  default     = null
+}

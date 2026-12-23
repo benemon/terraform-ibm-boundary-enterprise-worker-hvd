@@ -305,3 +305,26 @@ run "ssh_opens_to_the_given_sources" {
     error_message = "SSH opens on 22 alone to the given ranges."
   }
 }
+
+run "given_security_group_is_used" {
+  command = plan
+
+  variables {
+    worker_security_group_id       = "r018-given-workers"
+    sg_allow_ingress_boundary_9202 = ["r018-downstream-workers"]
+  }
+
+  assert {
+    condition     = length(ibm_is_security_group.worker) == 0 && alltrue([for instance in ibm_is_instance.worker : one(instance.primary_network_interface).security_groups == toset(["r018-given-workers"])]) && ibm_is_security_group_rule.worker_ingress_9202_sg[0].group == "r018-given-workers" && ibm_is_security_group_rule.worker_egress_all.group == "r018-given-workers" && output.worker_security_group_id == "r018-given-workers"
+    error_message = "The workers and the rules use the given group, and none is created."
+  }
+}
+
+run "security_group_is_created_when_none_is_given" {
+  command = plan
+
+  assert {
+    condition     = length(ibm_is_security_group.worker) == 1
+    error_message = "With no group given the module creates its own."
+  }
+}
