@@ -19,6 +19,20 @@ mock_provider "ibm" {
 }
 
 override_data {
+  target = data.ibm_sm_secret_group.worker
+  values = {
+    name = "test-boundary-worker"
+  }
+}
+
+override_data {
+  target = data.ibm_sm_arbitrary_secret.worker_config
+  values = {
+    payload = "{\"controller_cluster_addresses\":[\"10.0.1.10\",\"10.0.17.10\",\"10.0.33.10\"],\"key_protect_instance_guid\":\"cccccccc-0000-0000-0000-000000000001\",\"key_protect_endpoint\":\"https://mock-instance.api.private.eu-gb.kms.appdomain.cloud\",\"key_protect_worker_auth_key_id\":\"dddddddd-0000-0000-0000-000000000001\",\"kms_api_key_secret_id\":\"eeeeeeee-0000-0000-0000-000000000001\"}"
+  }
+}
+
+override_data {
   target = data.ibm_is_subnet.worker[0]
   values = {
     zone = "eu-gb-1"
@@ -33,19 +47,15 @@ override_data {
 }
 
 variables {
-  friendly_name_prefix           = "test"
-  resource_group_id              = "0123456789abcdef0123456789abcdef"
-  boundary_upstream              = ["10.0.1.10", "10.0.17.10", "10.0.33.10"]
-  key_protect_instance_guid      = "cccccccc-0000-0000-0000-000000000001"
-  key_protect_endpoint           = "https://mock-instance.api.private.eu-gb.kms.appdomain.cloud"
-  key_protect_worker_auth_key_id = "dddddddd-0000-0000-0000-000000000001"
-  sm_worker_kms_api_key_crn      = "crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:11111111-2222-3333-4444-555555555555:secret:eeeeeeee-0000-0000-0000-000000000001"
-  sm_worker_secret_group_id      = "ffffffff-0000-0000-0000-000000000001"
-  vpc_id                         = "r018-00000000-0000-0000-0000-000000000000"
-  worker_subnet_ids              = ["0000-00000000-0000-0000-0000-000000000001", "0000-00000000-0000-0000-0000-000000000002"]
-  vm_image_id                    = "r018-00000000-0000-0000-0000-000000000001"
-  vm_ssh_key_ids                 = ["r018-00000000-0000-0000-0000-000000000002"]
-  cloud_logs_instance_crn        = "crn:v1:bluemix:public:logs:eu-gb:a/0123456789abcdef0123456789abcdef:77777777-2222-3333-4444-555555555555::"
+  friendly_name_prefix      = "test"
+  resource_group_id         = "0123456789abcdef0123456789abcdef"
+  sm_instance_guid          = "11111111-2222-3333-4444-555555555555"
+  sm_worker_secret_group_id = "ffffffff-0000-0000-0000-000000000001"
+  vpc_id                    = "r018-00000000-0000-0000-0000-000000000000"
+  worker_subnet_ids         = ["0000-00000000-0000-0000-0000-000000000001", "0000-00000000-0000-0000-0000-000000000002"]
+  vm_image_id               = "r018-00000000-0000-0000-0000-000000000001"
+  vm_ssh_key_ids            = ["r018-00000000-0000-0000-0000-000000000002"]
+  cloud_logs_instance_crn   = "crn:v1:bluemix:public:logs:eu-gb:a/0123456789abcdef0123456789abcdef:77777777-2222-3333-4444-555555555555::"
 }
 
 run "startup_script_shell_safety" {
@@ -262,16 +272,6 @@ run "session_recording" {
   }
 }
 
-run "secret_reference_rejects_secret_value" {
-  command = plan
-
-  variables {
-    sm_worker_kms_api_key_crn = "mock-api-key-value"
-  }
-
-  expect_failures = [var.sm_worker_kms_api_key_crn]
-}
-
 run "given_image_is_used_without_a_lookup" {
   command = plan
 
@@ -326,5 +326,14 @@ run "security_group_is_created_when_none_is_given" {
   assert {
     condition     = length(ibm_is_security_group.worker) == 1
     error_message = "With no group given the module creates its own."
+  }
+}
+
+run "settings_are_found_in_the_worker_secret_group" {
+  command = plan
+
+  assert {
+    condition     = data.ibm_sm_arbitrary_secret.worker_config.name == "test-boundary-worker-config" && data.ibm_sm_arbitrary_secret.worker_config.secret_group_name == "test-boundary-worker" && data.ibm_sm_secret_group.worker.secret_group_id == "ffffffff-0000-0000-0000-000000000001"
+    error_message = "The workers' settings are read from the secret named after the given group, in that group."
   }
 }

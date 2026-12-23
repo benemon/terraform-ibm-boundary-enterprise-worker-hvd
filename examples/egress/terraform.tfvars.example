@@ -15,12 +15,9 @@ worker_tags = {
 }
 enable_session_recording = <false>
 
-# --- Keys: outputs of the controller module --- #
-key_protect_instance_guid      = "<00000000-0000-0000-0000-000000000000>"
-key_protect_endpoint           = "<key_protect_endpoint>"
-key_protect_worker_auth_key_id = "<key_protect_worker_auth_key_id>"
-sm_worker_kms_api_key_crn      = "<sm_worker_kms_api_key_crn>"
-sm_worker_secret_group_id      = "<sm_worker_secret_group_id>"
+# --- Handoff from the controllers --- #
+sm_instance_guid          = "<00000000-0000-0000-0000-000000000000>"
+sm_worker_secret_group_id = "<00000000-0000-0000-0000-000000000000>"
 
 # --- Networking --- #
 vpc_id            = "<r018-00000000-0000-0000-0000-000000000000>"

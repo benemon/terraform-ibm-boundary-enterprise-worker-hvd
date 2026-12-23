@@ -10,18 +10,18 @@ locals {
     additional_package_names = join(" ", var.additional_package_names)
 
     node_api_key          = ibm_iam_service_api_key.node.apikey
-    sm_region             = local.sm_region
-    sm_instance_guid      = local.sm_instance_guid
-    sm_kms_api_key_secret = local.sm_worker_kms_api_key[9]
+    sm_region             = local.region
+    sm_instance_guid      = var.sm_instance_guid
+    sm_kms_api_key_secret = local.worker_config.kms_api_key_secret_id
 
-    initial_upstreams        = [for address in var.boundary_upstream : "${address}:${var.boundary_upstream_port}"]
+    initial_upstreams        = [for address in coalesce(var.boundary_upstream, local.worker_config.controller_cluster_addresses) : "${address}:${var.boundary_upstream_port}"]
     worker_is_internal       = var.worker_is_internal
     worker_tags              = var.worker_tags
     enable_session_recording = var.enable_session_recording
 
-    kms_instance_id    = var.key_protect_instance_guid
-    kms_endpoint       = var.key_protect_endpoint
-    worker_auth_key_id = var.key_protect_worker_auth_key_id
+    kms_instance_id    = local.worker_config.key_protect_instance_guid
+    kms_endpoint       = local.worker_config.key_protect_endpoint
+    worker_auth_key_id = local.worker_config.key_protect_worker_auth_key_id
 
     cloud_logs_ingress_host  = local.cloud_logs_ingress_host
     cloud_logs_agent_version = var.cloud_logs_agent_version

@@ -13,7 +13,7 @@ resource "ibm_iam_service_policy" "node_secrets" {
 
   resources {
     service              = "secrets-manager"
-    resource_instance_id = local.sm_instance_guid
+    resource_instance_id = var.sm_instance_guid
     resource_type        = "secret-group"
     resource             = var.sm_worker_secret_group_id
   }

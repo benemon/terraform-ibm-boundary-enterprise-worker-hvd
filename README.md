@@ -7,7 +7,7 @@ Terraform module aligned with HashiCorp Validated Designs (HVD) to deploy Bounda
 * Terraform CLI `>= 1.9` installed on workstations
 * `Git` CLI and Visual Studio Code editor installed on workstations are strongly recommended
 * IBM Cloud account that Boundary will be hosted in with permissions to provision these [resources](#resources) via Terraform CLI
-* Boundary controllers deployed with the controller module. Its outputs supply the worker-auth key, the API key that can use it and the secret group that holds that key.
+* Boundary controllers deployed with the controller module. It stores what a worker needs to join them in the worker secret group, where this module reads it: the controllers' addresses, the worker-auth key and the API key that can use it.
 * A VPC with subnets for the workers, with outbound internet access
 * An [IBM Cloud Logs](https://cloud.ibm.com/docs/cloud-logs) instance, which the workers send their logs to
 
@@ -32,10 +32,10 @@ Deploy the module once for each kind of worker.
 
 | Example | Upstream | Clients |
 |---------|----------|---------|
-| [ingress](./examples/ingress) | The controllers, on 9201 | Reach the workers' floating IPs on 9202 |
+| [ingress](./examples/ingress) | The controllers, on 9201, found in the worker secret group | Reach the workers' floating IPs on 9202 |
 | [egress](./examples/egress) | The ingress workers, on 9202 | None. The workers dial their upstream and need no inbound rule for Boundary. |
 
-The `terraform-ibm-prereqs` module writes `boundary-ingress-worker.auto.tfvars` and `boundary-egress-worker.auto.tfvars`, which set this module's inputs for everything it created, including each kind of worker's security group and the groups it admits. The inputs that come from the controller module's outputs, and `boundary_upstream`, are set by hand.
+The `terraform-ibm-prereqs` module writes `boundary-ingress-worker.auto.tfvars` and `boundary-egress-worker.auto.tfvars`, which set this module's inputs for everything it created, including each kind of worker's security group and the groups it admits. An egress worker's `boundary_upstream`, the ingress workers' addresses, is set by hand.
 
 Without the prereqs module's security groups, the module creates its own: after the ingress workers are deployed, apply the controller module again with their `worker_security_group_id` in its `sg_allow_ingress_boundary_9201`, and give the ingress workers the egress workers' `worker_security_group_id` in `sg_allow_ingress_boundary_9202`.
 
@@ -87,23 +87,22 @@ The new instance has the same name and private address. A running instance keeps
 | [ibm_is_subnet_reserved_ip.worker](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/is_subnet_reserved_ip) | resource |
 | [ibm_is_images.stock](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_images) | data source |
 | [ibm_is_subnet.worker](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_subnet) | data source |
+| [ibm_sm_arbitrary_secret.worker_config](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/sm_arbitrary_secret) | data source |
+| [ibm_sm_secret_group.worker](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/sm_secret_group) | data source |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| <a name="input_boundary_upstream"></a> [boundary\_upstream](#input\_boundary\_upstream) | List of addresses the workers connect to: the controllers' cluster addresses, or the addresses of upstream workers. | `list(string)` | n/a | yes |
 | <a name="input_cloud_logs_instance_crn"></a> [cloud\_logs\_instance\_crn](#input\_cloud\_logs\_instance\_crn) | CRN of the IBM Cloud Logs instance the workers send their startup log and Boundary's events to. | `string` | n/a | yes |
 | <a name="input_friendly_name_prefix"></a> [friendly\_name\_prefix](#input\_friendly\_name\_prefix) | Friendly name prefix used for uniquely naming IBM Cloud resources. This should be unique across all deployments. | `string` | n/a | yes |
-| <a name="input_key_protect_endpoint"></a> [key\_protect\_endpoint](#input\_key\_protect\_endpoint) | Private endpoint of the Key Protect instance. The controller module outputs it. | `string` | n/a | yes |
-| <a name="input_key_protect_instance_guid"></a> [key\_protect\_instance\_guid](#input\_key\_protect\_instance\_guid) | GUID of the Key Protect or Key Protect Dedicated instance that holds the worker-auth key. | `string` | n/a | yes |
-| <a name="input_key_protect_worker_auth_key_id"></a> [key\_protect\_worker\_auth\_key\_id](#input\_key\_protect\_worker\_auth\_key\_id) | ID of the Key Protect root key the workers authenticate to their upstream with. The controller module outputs it. | `string` | n/a | yes |
 | <a name="input_resource_group_id"></a> [resource\_group\_id](#input\_resource\_group\_id) | ID of the resource group to create resources in. | `string` | n/a | yes |
-| <a name="input_sm_worker_kms_api_key_crn"></a> [sm\_worker\_kms\_api\_key\_crn](#input\_sm\_worker\_kms\_api\_key\_crn) | CRN of the Secrets Manager arbitrary secret that holds the API key that can use the worker-auth key. The controller module outputs it. | `string` | n/a | yes |
-| <a name="input_sm_worker_secret_group_id"></a> [sm\_worker\_secret\_group\_id](#input\_sm\_worker\_secret\_group\_id) | ID of the Secrets Manager secret group that holds the worker's secret. The workers can read this group and no other. The controller module outputs it. | `string` | n/a | yes |
+| <a name="input_sm_instance_guid"></a> [sm\_instance\_guid](#input\_sm\_instance\_guid) | GUID of the Secrets Manager instance that holds the worker secret group, in the region of the workers' subnets. | `string` | n/a | yes |
+| <a name="input_sm_worker_secret_group_id"></a> [sm\_worker\_secret\_group\_id](#input\_sm\_worker\_secret\_group\_id) | ID of the Secrets Manager secret group that holds the workers' secrets. The controller module stores there what a worker needs to join the controllers, and this module reads it; the workers can read this group and no other. The prereqs module creates the group, or the controller module does and outputs it. | `string` | n/a | yes |
 | <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | ID of the VPC the workers are deployed into. | `string` | n/a | yes |
 | <a name="input_worker_subnet_ids"></a> [worker\_subnet\_ids](#input\_worker\_subnet\_ids) | List of subnet IDs for the workers. The workers are spread over them in order. | `list(string)` | n/a | yes |
 | <a name="input_additional_package_names"></a> [additional\_package\_names](#input\_additional\_package\_names) | List of additional repository package names to install. | `set(string)` | `[]` | no |
+| <a name="input_boundary_upstream"></a> [boundary\_upstream](#input\_boundary\_upstream) | List of addresses of the upstream workers these workers connect to, with `boundary_upstream_port` 9202. When `null`, the workers connect to the controllers, whose addresses are read from the worker secret group. | `list(string)` | `null` | no |
 | <a name="input_boundary_upstream_port"></a> [boundary\_upstream\_port](#input\_boundary\_upstream\_port) | Port the workers connect to on `boundary_upstream`: 9201 on a controller, 9202 on an upstream worker. | `number` | `9201` | no |
 | <a name="input_boundary_version"></a> [boundary\_version](#input\_boundary\_version) | Version of Boundary to install. | `string` | `"1.2.0+ent"` | no |
 | <a name="input_cidr_allow_ingress_boundary_9202"></a> [cidr\_allow\_ingress\_boundary\_9202](#input\_cidr\_allow\_ingress\_boundary\_9202) | List of CIDR ranges allowed to connect to the workers on 9202: clients, and downstream workers. | `list(string)` | `[]` | no |

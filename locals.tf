@@ -2,10 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 
 locals {
-  # crn:v1:bluemix:public:secrets-manager:<region>:a/<account>:<instance guid>:secret:<secret id>
-  sm_worker_kms_api_key = split(":", var.sm_worker_kms_api_key_crn)
-  sm_region             = local.sm_worker_kms_api_key[5]
-  sm_instance_guid      = local.sm_worker_kms_api_key[7]
+  # What the controller module left for workers. It holds addresses and identifiers, no credential.
+  worker_config = jsondecode(nonsensitive(data.ibm_sm_arbitrary_secret.worker_config.payload))
 
   # crn:v1:bluemix:public:logs:<region>:a/<account>:<instance guid>::
   cloud_logs               = split(":", var.cloud_logs_instance_crn)

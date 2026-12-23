@@ -37,13 +37,10 @@ module "boundary" {
   additional_package_names = var.additional_package_names
 
   #------------------------------------------------------------------------------
-  # Keys
+  # Handoff from the controllers
   #------------------------------------------------------------------------------
-  key_protect_instance_guid      = var.key_protect_instance_guid
-  key_protect_endpoint           = var.key_protect_endpoint
-  key_protect_worker_auth_key_id = var.key_protect_worker_auth_key_id
-  sm_worker_kms_api_key_crn      = var.sm_worker_kms_api_key_crn
-  sm_worker_secret_group_id      = var.sm_worker_secret_group_id
+  sm_instance_guid          = var.sm_instance_guid
+  sm_worker_secret_group_id = var.sm_worker_secret_group_id
 
   #------------------------------------------------------------------------------
   # Networking

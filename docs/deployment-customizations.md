@@ -2,12 +2,14 @@
 
 ## Upstream
 
-`boundary_upstream` is a list of addresses and `boundary_upstream_port` the port on each.
-
 | Worker | `boundary_upstream` | `boundary_upstream_port` |
 |--------|---------------------|--------------------------|
-| Connects to the controllers | The controller module's `controller_cluster_addresses` output | `9201` |
+| Connects to the controllers | Leave `null`: the addresses are read from the worker secret group | `9201` |
 | Connects to other workers | The upstream worker module's `worker_addresses` output | `9202` |
+
+## Handoff from the controllers
+
+The controller module writes one secret into the worker secret group, named after the group, with the controllers' addresses, the Key Protect endpoint, the worker-auth key's ID and the ID of the secret that holds the API key for that key. This module is given the Secrets Manager instance and the group, finds that secret by its name, and needs nothing else from the controller module. The controllers must be deployed first.
 
 ## Public workers
 

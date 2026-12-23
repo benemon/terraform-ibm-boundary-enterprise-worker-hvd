@@ -7,6 +7,25 @@ data "ibm_is_subnet" "worker" {
   identifier = var.worker_subnet_ids[count.index]
 }
 
+locals {
+  # eu-gb-1 is a zone of the region eu-gb.
+  region = regex("^(.+)-[0-9]+$", data.ibm_is_subnet.worker[0].zone)[0]
+}
+
+data "ibm_sm_secret_group" "worker" {
+  instance_id     = var.sm_instance_guid
+  region          = local.region
+  secret_group_id = var.sm_worker_secret_group_id
+}
+
+# The controller module names this secret after the group, so it is found without being handed over.
+data "ibm_sm_arbitrary_secret" "worker_config" {
+  instance_id       = var.sm_instance_guid
+  region            = local.region
+  secret_group_name = data.ibm_sm_secret_group.worker.name
+  name              = "${data.ibm_sm_secret_group.worker.name}-config"
+}
+
 data "ibm_is_images" "stock" {
   count = var.vm_image_id == null ? 1 : 0
 

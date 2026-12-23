@@ -47,12 +47,12 @@ variable "boundary_version" {
 
 variable "boundary_upstream" {
   type        = list(string)
-  description = "List of addresses the workers connect to: the controllers' cluster addresses, or the addresses of upstream workers."
-  nullable    = false
+  description = "List of addresses of the upstream workers these workers connect to, with `boundary_upstream_port` 9202. When `null`, the workers connect to the controllers, whose addresses are read from the worker secret group."
+  default     = null
 
   validation {
-    condition     = length(var.boundary_upstream) > 0
-    error_message = "At least one upstream address is required."
+    condition     = var.boundary_upstream == null ? true : length(var.boundary_upstream) > 0
+    error_message = "At least one upstream address is required when the list is given."
   }
 }
 
@@ -66,6 +66,16 @@ variable "worker_tags" {
   type        = map(list(string))
   description = "Map of tags to add to the worker's configuration, each a list of values. They are written as given."
   default     = {}
+
+  validation {
+    condition = alltrue(flatten([
+      for key, values in var.worker_tags : [
+        can(regex("^[A-Za-z_][A-Za-z0-9_-]*$", key)),
+        [for value in values : can(regex("^[A-Za-z0-9 _.:/@=+-]*$", value))]
+      ]
+    ]))
+    error_message = "A tag key is a letter or underscore followed by letters, digits, underscores and hyphens. A value holds letters, digits, spaces and `_.:/@=+-`."
+  }
 }
 
 variable "enable_session_recording" {
@@ -81,40 +91,17 @@ variable "additional_package_names" {
 }
 
 #------------------------------------------------------------------------------
-# Keys
+# Handoff from the controllers
 #------------------------------------------------------------------------------
-variable "key_protect_instance_guid" {
+variable "sm_instance_guid" {
   type        = string
-  description = "GUID of the Key Protect or Key Protect Dedicated instance that holds the worker-auth key."
+  description = "GUID of the Secrets Manager instance that holds the worker secret group, in the region of the workers' subnets."
   nullable    = false
-}
-
-variable "key_protect_endpoint" {
-  type        = string
-  description = "Private endpoint of the Key Protect instance. The controller module outputs it."
-  nullable    = false
-}
-
-variable "key_protect_worker_auth_key_id" {
-  type        = string
-  description = "ID of the Key Protect root key the workers authenticate to their upstream with. The controller module outputs it."
-  nullable    = false
-}
-
-variable "sm_worker_kms_api_key_crn" {
-  type        = string
-  description = "CRN of the Secrets Manager arbitrary secret that holds the API key that can use the worker-auth key. The controller module outputs it."
-  nullable    = false
-
-  validation {
-    condition     = can(regex("^crn:v1:[a-z0-9-]+:[a-z0-9-]+:secrets-manager:[a-z0-9-]+:a/[0-9a-f]+:[0-9a-f-]+:secret:[0-9a-f-]+$", var.sm_worker_kms_api_key_crn))
-    error_message = "Value must be the CRN of a Secrets Manager secret, not the API key itself."
-  }
 }
 
 variable "sm_worker_secret_group_id" {
   type        = string
-  description = "ID of the Secrets Manager secret group that holds the worker's secret. The workers can read this group and no other. The controller module outputs it."
+  description = "ID of the Secrets Manager secret group that holds the workers' secrets. The controller module stores there what a worker needs to join the controllers, and this module reads it; the workers can read this group and no other. The prereqs module creates the group, or the controller module does and outputs it."
   nullable    = false
 }
 
@@ -136,6 +123,12 @@ variable "worker_subnet_ids" {
     condition     = length(var.worker_subnet_ids) > 0
     error_message = "At least one subnet is required."
   }
+}
+
+variable "worker_security_group_id" {
+  type        = string
+  description = "ID of an existing security group for the workers, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group."
+  default     = null
 }
 
 variable "worker_is_internal" {
@@ -260,10 +253,4 @@ variable "cloud_logs_agent_version" {
   type        = string
   description = "Version of the IBM Cloud Logs agent to install on the workers."
   default     = "1.9.2"
-}
-
-variable "worker_security_group_id" {
-  type        = string
-  description = "ID of an existing security group for the workers, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group."
-  default     = null
 }

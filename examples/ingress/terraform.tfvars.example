@@ -8,18 +8,13 @@ resource_tags        = ["app:boundary-worker", "environment:<test>"]
 
 # --- Boundary --- #
 boundary_version       = "<1.2.0+ent>"
-boundary_upstream      = ["<10.0.1.10>", "<10.0.17.10>", "<10.0.33.10>"]
-boundary_upstream_port = <9201> # the controllers' cluster port
 worker_tags = {
   type = ["<ingress>"]
 }
 
-# --- Keys: outputs of the controller module --- #
-key_protect_instance_guid      = "<00000000-0000-0000-0000-000000000000>"
-key_protect_endpoint           = "<key_protect_endpoint>"
-key_protect_worker_auth_key_id = "<key_protect_worker_auth_key_id>"
-sm_worker_kms_api_key_crn      = "<sm_worker_kms_api_key_crn>"
-sm_worker_secret_group_id      = "<sm_worker_secret_group_id>"
+# --- Handoff from the controllers --- #
+sm_instance_guid          = "<00000000-0000-0000-0000-000000000000>"
+sm_worker_secret_group_id = "<00000000-0000-0000-0000-000000000000>"
 
 # --- Networking --- #
 vpc_id            = "<r018-00000000-0000-0000-0000-000000000000>"
