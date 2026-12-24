@@ -47,7 +47,7 @@ variable "boundary_version" {
 
 variable "boundary_upstream" {
   type        = list(string)
-  description = "List of addresses of the upstream workers these workers connect to, with `boundary_upstream_port` 9202. When `null`, the workers connect to the controllers, whose addresses are read from the worker secret group."
+  description = "List of addresses of the upstream workers these workers connect to. When `null` and `boundary_upstream_from_ingress_workers` is `false`, the workers connect to the controllers, whose addresses are read from the worker secret group."
   default     = null
 
   validation {
@@ -56,14 +56,25 @@ variable "boundary_upstream" {
   }
 }
 
-variable "boundary_upstream_port" {
-  type        = number
-  description = "Port the workers connect to on their upstream: 9201 on a controller, 9202 on an upstream worker."
-  default     = 9201
+variable "boundary_upstream_from_ingress_workers" {
+  type        = bool
+  description = "Boolean to connect to the ingress workers, whose addresses are read from the worker secret group, where a deployment with `publish_worker_addresses` stores them. Deploy those workers first."
+  default     = false
 
   validation {
-    condition     = var.boundary_upstream != null || var.boundary_upstream_port == 9201
-    error_message = "Without `boundary_upstream` the workers connect to the controllers, which listen on 9201. Set `boundary_upstream` to the upstream workers' addresses to use another port."
+    condition     = !(var.boundary_upstream_from_ingress_workers && var.boundary_upstream != null)
+    error_message = "Set either `boundary_upstream` or `boundary_upstream_from_ingress_workers`, not both."
+  }
+}
+
+variable "publish_worker_addresses" {
+  type        = bool
+  description = "Boolean to store these workers' addresses in the worker secret group, for the workers that connect to them."
+  default     = false
+
+  validation {
+    condition     = !(var.publish_worker_addresses && var.boundary_upstream_from_ingress_workers)
+    error_message = "Workers that connect to the ingress workers cannot publish their own addresses as the ingress workers'."
   }
 }
 

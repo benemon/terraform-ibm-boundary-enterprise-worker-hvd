@@ -8,8 +8,7 @@ resource_tags        = ["app:boundary-worker", "environment:<test>"]
 
 # --- Boundary --- #
 boundary_version       = "<1.2.0+ent>"
-boundary_upstream      = ["<10.0.3.10>"]
-boundary_upstream_port = <9202> # the upstream workers' proxy port
+boundary_upstream_from_ingress_workers = <true> # or boundary_upstream = ["<10.0.3.10>"]
 worker_tags = {
   type = ["<egress>"]
 }

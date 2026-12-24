@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 
 output "worker_addresses" {
-  description = "Addresses downstream workers connect to: the `boundary_upstream` of a downstream worker module, with `boundary_upstream_port` 9202."
+  description = "Addresses downstream workers connect to: the `boundary_upstream` of a downstream worker module."
   value       = module.boundary.worker_addresses
 }
 

@@ -26,6 +26,16 @@ data "ibm_sm_arbitrary_secret" "worker_config" {
   name              = "${data.ibm_sm_secret_group.worker.name}-config"
 }
 
+# The ingress workers' deployment names this secret after the group, as the controller module names its own.
+data "ibm_sm_arbitrary_secret" "ingress_workers" {
+  count = var.boundary_upstream_from_ingress_workers ? 1 : 0
+
+  instance_id       = var.sm_instance_guid
+  region            = local.region
+  secret_group_name = data.ibm_sm_secret_group.worker.name
+  name              = "${data.ibm_sm_secret_group.worker.name}-ingress-workers"
+}
+
 data "ibm_is_images" "stock" {
   count = var.vm_image_id == null ? 1 : 0
 

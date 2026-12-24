@@ -2,6 +2,14 @@
 # SPDX-License-Identifier: MPL-2.0
 
 locals {
+  upstream_workers = var.boundary_upstream_from_ingress_workers ? jsondecode(nonsensitive(data.ibm_sm_arbitrary_secret.ingress_workers[0].payload)).addresses : var.boundary_upstream
+
+  # Workers listen for other workers on 9202; controllers listen for workers on 9201.
+  upstream_addresses = local.upstream_workers != null ? local.upstream_workers : local.worker_config.controller_cluster_addresses
+  upstream_port      = local.upstream_workers != null ? 9202 : 9201
+}
+
+locals {
   user_data_template = var.custom_install_template != null ? "${path.cwd}/templates/${var.custom_install_template}" : "${path.module}/templates/boundary_custom_data.sh.tpl"
 
   user_data_rendered = templatefile(local.user_data_template, {
@@ -14,7 +22,7 @@ locals {
     sm_instance_guid      = var.sm_instance_guid
     sm_kms_api_key_secret = local.worker_config.kms_api_key_secret_id
 
-    initial_upstreams        = [for address in coalesce(var.boundary_upstream, local.worker_config.controller_cluster_addresses) : "${address}:${var.boundary_upstream_port}"]
+    initial_upstreams        = [for address in local.upstream_addresses : "${address}:${local.upstream_port}"]
     worker_is_internal       = var.worker_is_internal
     worker_tags              = var.worker_tags
     enable_session_recording = var.enable_session_recording
@@ -94,4 +102,16 @@ resource "ibm_is_floating_ip" "worker" {
   target         = ibm_is_instance.worker[count.index].primary_network_interface[0].id
   resource_group = var.resource_group_id
   tags           = var.resource_tags
+}
+
+# Named after the group, so the workers that connect to these find it without being handed anything.
+resource "ibm_sm_arbitrary_secret" "worker_addresses" {
+  count = var.publish_worker_addresses ? 1 : 0
+
+  instance_id     = var.sm_instance_guid
+  region          = local.region
+  secret_group_id = var.sm_worker_secret_group_id
+  name            = "${data.ibm_sm_secret_group.worker.name}-ingress-workers"
+  description     = "Addresses of the Boundary ingress workers, for the workers that connect to them."
+  payload         = jsonencode({ addresses = ibm_is_subnet_reserved_ip.worker[*].address })
 }

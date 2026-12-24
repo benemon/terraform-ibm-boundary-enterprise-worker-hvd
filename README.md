@@ -86,8 +86,10 @@ The new instance has the same name and private address. A running instance keeps
 | [ibm_is_security_group_rule.worker_ingress_ssh_cidr](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/is_security_group_rule) | resource |
 | [ibm_is_security_group_rule.worker_ingress_ssh_sg](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/is_security_group_rule) | resource |
 | [ibm_is_subnet_reserved_ip.worker](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/is_subnet_reserved_ip) | resource |
+| [ibm_sm_arbitrary_secret.worker_addresses](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_is_images.stock](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_images) | data source |
 | [ibm_is_subnet.worker](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_subnet) | data source |
+| [ibm_sm_arbitrary_secret.ingress_workers](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/sm_arbitrary_secret) | data source |
 | [ibm_sm_arbitrary_secret.worker_config](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/sm_arbitrary_secret) | data source |
 | [ibm_sm_secret_group.worker](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/sm_secret_group) | data source |
 
@@ -103,8 +105,8 @@ The new instance has the same name and private address. A running instance keeps
 | <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | ID of the VPC the workers are deployed into. | `string` | n/a | yes |
 | <a name="input_worker_subnet_ids"></a> [worker\_subnet\_ids](#input\_worker\_subnet\_ids) | List of subnet IDs for the workers. The workers are spread over them in order. | `list(string)` | n/a | yes |
 | <a name="input_additional_package_names"></a> [additional\_package\_names](#input\_additional\_package\_names) | List of additional repository package names to install. | `set(string)` | `[]` | no |
-| <a name="input_boundary_upstream"></a> [boundary\_upstream](#input\_boundary\_upstream) | List of addresses of the upstream workers these workers connect to, with `boundary_upstream_port` 9202. When `null`, the workers connect to the controllers, whose addresses are read from the worker secret group. | `list(string)` | `null` | no |
-| <a name="input_boundary_upstream_port"></a> [boundary\_upstream\_port](#input\_boundary\_upstream\_port) | Port the workers connect to on their upstream: 9201 on a controller, 9202 on an upstream worker. | `number` | `9201` | no |
+| <a name="input_boundary_upstream"></a> [boundary\_upstream](#input\_boundary\_upstream) | List of addresses of the upstream workers these workers connect to. When `null` and `boundary_upstream_from_ingress_workers` is `false`, the workers connect to the controllers, whose addresses are read from the worker secret group. | `list(string)` | `null` | no |
+| <a name="input_boundary_upstream_from_ingress_workers"></a> [boundary\_upstream\_from\_ingress\_workers](#input\_boundary\_upstream\_from\_ingress\_workers) | Boolean to connect to the ingress workers, whose addresses are read from the worker secret group, where a deployment with `publish_worker_addresses` stores them. Deploy those workers first. | `bool` | `false` | no |
 | <a name="input_boundary_version"></a> [boundary\_version](#input\_boundary\_version) | Version of Boundary to install. | `string` | `"1.2.0+ent"` | no |
 | <a name="input_cidr_allow_ingress_boundary_9202"></a> [cidr\_allow\_ingress\_boundary\_9202](#input\_cidr\_allow\_ingress\_boundary\_9202) | List of CIDR ranges allowed to connect to the workers on 9202: clients, and downstream workers. | `list(string)` | `[]` | no |
 | <a name="input_cidr_allow_ingress_vm_ssh"></a> [cidr\_allow\_ingress\_vm\_ssh](#input\_cidr\_allow\_ingress\_vm\_ssh) | List of CIDR ranges allowed to connect to the workers on 22. | `list(string)` | `[]` | no |
@@ -112,6 +114,7 @@ The new instance has the same name and private address. A running instance keeps
 | <a name="input_custom_install_template"></a> [custom\_install\_template](#input\_custom\_install\_template) | Filename of a custom install script template to use in place of the built-in startup script. The file must exist within a directory named `./templates` in your current working directory. | `string` | `null` | no |
 | <a name="input_enable_session_recording"></a> [enable\_session\_recording](#input\_enable\_session\_recording) | Boolean to give the workers a local path to store session recordings in before they are uploaded. | `bool` | `false` | no |
 | <a name="input_instance_count"></a> [instance\_count](#input\_instance\_count) | Number of workers to deploy. | `number` | `1` | no |
+| <a name="input_publish_worker_addresses"></a> [publish\_worker\_addresses](#input\_publish\_worker\_addresses) | Boolean to store these workers' addresses in the worker secret group, for the workers that connect to them. | `bool` | `false` | no |
 | <a name="input_resource_tags"></a> [resource\_tags](#input\_resource\_tags) | List of tags to assign to all resources that accept them. IBM Cloud stores tags in lowercase. | `list(string)` | `[]` | no |
 | <a name="input_sg_allow_ingress_boundary_9202"></a> [sg\_allow\_ingress\_boundary\_9202](#input\_sg\_allow\_ingress\_boundary\_9202) | List of security group IDs allowed to connect to the workers on 9202, such as the downstream workers' security group. | `list(string)` | `[]` | no |
 | <a name="input_sg_allow_ingress_vm_ssh"></a> [sg\_allow\_ingress\_vm\_ssh](#input\_sg\_allow\_ingress\_vm\_ssh) | List of security group IDs allowed to connect to the workers on 22. | `list(string)` | `[]` | no |
@@ -129,6 +132,6 @@ The new instance has the same name and private address. A running instance keeps
 
 | Name | Description |
 | ---- | ----------- |
-| <a name="output_worker_addresses"></a> [worker\_addresses](#output\_worker\_addresses) | Addresses downstream workers connect to: the `boundary_upstream` of a downstream worker module, with `boundary_upstream_port` 9202. |
+| <a name="output_worker_addresses"></a> [worker\_addresses](#output\_worker\_addresses) | Addresses downstream workers connect to: the `boundary_upstream` of a downstream worker module. |
 | <a name="output_worker_security_group_id"></a> [worker\_security\_group\_id](#output\_worker\_security\_group\_id) | ID of the workers' security group: the controller module's `sg_allow_ingress_boundary_9201`, or an upstream worker module's `sg_allow_ingress_boundary_9202`. |
 <!-- END_TF_DOCS -->

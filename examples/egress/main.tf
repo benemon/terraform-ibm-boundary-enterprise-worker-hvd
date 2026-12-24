@@ -29,12 +29,13 @@ module "boundary" {
   #------------------------------------------------------------------------------
   # Boundary
   #------------------------------------------------------------------------------
-  boundary_version         = var.boundary_version
-  boundary_upstream        = var.boundary_upstream
-  boundary_upstream_port   = var.boundary_upstream_port
-  worker_tags              = var.worker_tags
-  enable_session_recording = var.enable_session_recording
-  additional_package_names = var.additional_package_names
+  boundary_version                       = var.boundary_version
+  boundary_upstream                      = var.boundary_upstream
+  boundary_upstream_from_ingress_workers = var.boundary_upstream_from_ingress_workers
+  publish_worker_addresses               = var.publish_worker_addresses
+  worker_tags                            = var.worker_tags
+  enable_session_recording               = var.enable_session_recording
+  additional_package_names               = var.additional_package_names
 
   #------------------------------------------------------------------------------
   # Handoff from the controllers

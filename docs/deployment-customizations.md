@@ -2,10 +2,13 @@
 
 ## Upstream
 
-| Worker | `boundary_upstream` | `boundary_upstream_port` |
-|--------|---------------------|--------------------------|
-| Connects to the controllers | Leave `null`: the addresses are read from the worker secret group | `9201` |
-| Connects to other workers | The upstream worker module's `worker_addresses` output | `9202` |
+| Worker | Inputs | Port it dials |
+|--------|--------|---------------|
+| Connects to the controllers | None: the controllers' addresses are read from the worker secret group | 9201 |
+| Connects to the ingress workers | `boundary_upstream_from_ingress_workers = true`: their addresses are read from the worker secret group | 9202 |
+| Connects to other workers, addresses given by hand | `boundary_upstream`: the upstream worker module's `worker_addresses` output | 9202 |
+
+Set `publish_worker_addresses = true` on the ingress workers' deployment so that it stores their addresses in the worker secret group, and deploy it before the workers that read them. After adding ingress workers, apply their deployment and then the downstream one: new downstream workers connect to every ingress worker, and existing ones keep the upstreams they started with until they are replaced.
 
 ## Handoff from the controllers
 

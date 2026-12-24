@@ -80,8 +80,7 @@ run "upstream_worker_port" {
   command = plan
 
   variables {
-    boundary_upstream      = ["10.0.2.20"]
-    boundary_upstream_port = 9202
+    boundary_upstream = ["10.0.2.20"]
   }
 
   assert {
@@ -338,14 +337,71 @@ run "settings_are_found_in_the_worker_secret_group" {
   }
 }
 
-run "upstream_workers_port_needs_upstream_addresses" {
+run "ingress_workers_publish_their_addresses" {
   command = plan
 
   variables {
-    boundary_upstream_port = 9202
+    instance_count           = 2
+    publish_worker_addresses = true
   }
 
-  expect_failures = [var.boundary_upstream_port]
+  override_resource {
+    target          = ibm_is_subnet_reserved_ip.worker
+    override_during = plan
+    values = {
+      address = "10.0.5.5"
+    }
+  }
+
+  assert {
+    condition     = ibm_sm_arbitrary_secret.worker_addresses[0].name == "test-boundary-worker-ingress-workers" && ibm_sm_arbitrary_secret.worker_addresses[0].secret_group_id == var.sm_worker_secret_group_id && jsondecode(nonsensitive(ibm_sm_arbitrary_secret.worker_addresses[0].payload)) == { addresses = ["10.0.5.5", "10.0.5.5"] }
+    error_message = "The ingress workers' addresses are one secret in the worker group, named after the group, and nothing else."
+  }
+
+  assert {
+    condition     = strcontains(local.user_data_rendered, ":9201\"")
+    error_message = "Workers that publish their addresses still connect to the controllers on 9201."
+  }
+}
+
+run "nothing_is_published_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(ibm_sm_arbitrary_secret.worker_addresses) == 0 && length(data.ibm_sm_arbitrary_secret.ingress_workers) == 0
+    error_message = "No address secret is written or read unless asked for."
+  }
+}
+
+run "egress_workers_read_the_ingress_workers_addresses" {
+  command = plan
+
+  variables {
+    boundary_upstream_from_ingress_workers = true
+  }
+
+  override_data {
+    target = data.ibm_sm_arbitrary_secret.ingress_workers
+    values = {
+      payload = "{\"addresses\":[\"10.0.7.7\",\"10.0.8.8\"]}"
+    }
+  }
+
+  assert {
+    condition     = strcontains(local.user_data_rendered, "initial_upstreams = [\"10.0.7.7:9202\",\"10.0.8.8:9202\"]")
+    error_message = "Workers told to use the ingress workers connect to every published address on 9202."
+  }
+}
+
+run "upstream_is_given_one_way" {
+  command = plan
+
+  variables {
+    boundary_upstream                      = ["10.0.2.20"]
+    boundary_upstream_from_ingress_workers = true
+  }
+
+  expect_failures = [var.boundary_upstream_from_ingress_workers]
 }
 
 run "handoff_endpoint_must_be_key_protect" {

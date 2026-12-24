@@ -8,6 +8,7 @@ resource_tags        = ["app:boundary-worker", "environment:<test>"]
 
 # --- Boundary --- #
 boundary_version       = "<1.2.0+ent>"
+publish_worker_addresses = <true> # for the workers that connect to these
 worker_tags = {
   type = ["<ingress>"]
 }
