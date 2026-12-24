@@ -90,6 +90,11 @@ resource "ibm_is_instance" "worker" {
   # image when it is replaced.
   lifecycle {
     ignore_changes = [user_data, image]
+
+    precondition {
+      condition     = length(local.upstream_addresses) > 0
+      error_message = "The workers have no upstream address. When `boundary_upstream_from_ingress_workers` is `true`, deploy the ingress workers first: their deployment publishes the addresses."
+    }
   }
 
   depends_on = [ibm_is_security_group_rule.worker_egress_all]

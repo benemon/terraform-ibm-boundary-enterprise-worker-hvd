@@ -393,6 +393,23 @@ run "egress_workers_read_the_ingress_workers_addresses" {
   }
 }
 
+run "egress_workers_refuse_an_empty_address_list" {
+  command = plan
+
+  variables {
+    boundary_upstream_from_ingress_workers = true
+  }
+
+  override_data {
+    target = data.ibm_sm_arbitrary_secret.ingress_workers
+    values = {
+      payload = "{\"addresses\":[]}"
+    }
+  }
+
+  expect_failures = [ibm_is_instance.worker]
+}
+
 run "upstream_is_given_one_way" {
   command = plan
 
